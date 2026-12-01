@@ -42,3 +42,7 @@ pytest -q
 ```
 
 The tests save dummy ResNets in each checkpoint format and check that the loader reproduces the original model's outputs.
+
+## Team
+
+ML@Purdue Accelerator – object detection group.
