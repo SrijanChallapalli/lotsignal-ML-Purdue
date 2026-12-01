@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.gradio/
+flagged/
+
+# model weights live on Google Drive, not in git
+weights/*.pth
+weights/*.pt

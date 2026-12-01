@@ -1,0 +1,12 @@
+{
+  "models": [
+    {
+      "name": "Finetuned ResNet (best accuracy)",
+      "path": "weights/OverviewDetection.pth"
+    },
+    {
+      "name": "ResNet from scratch",
+      "path": "weights/OverviewDetectionFromScratch.pth"
+    }
+  ]
+}
