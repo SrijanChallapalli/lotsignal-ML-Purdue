@@ -4,8 +4,8 @@ The .pth files are too big for git. Download them from Richard's Drive links (sh
 
 | File | What it is |
 |---|---|
-| `OverviewDetection.pth` | ResNet fine-tuned on UC Merced (higher accuracy, use for the MVP demo) |
-| `OverviewDetectionFromScratch.pth` | ResNet trained from scratch on UC Merced (lower accuracy) |
+| `OverviewDetection.pth` | ResNet50 fine-tuned on UC Merced (higher accuracy, use for the MVP demo) |
+| `OverviewDetectionFromScratch.pth` | Small 2-conv CNN trained from scratch on UC Merced (lower accuracy) |
 
 - Finetuned: https://drive.google.com/file/d/1Y5oA1wrkI24Jn7JROTTGR-SaRPMhL_9P/view
 - From scratch: https://drive.google.com/file/d/14a2WpvtSJ5Mzczx9Sv3Jjtu5rlXiKSOL/view

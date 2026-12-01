@@ -115,8 +115,54 @@ def _build_head(sd: dict, in_features: int) -> tuple[nn.Module, int]:
     return nn.Sequential(*layers), prev
 
 
+class SimpleCNN(nn.Module):
+    """The from-scratch model: two conv+pool blocks then three linear layers
+    (same layout as the PyTorch "training a classifier" tutorial net)."""
+
+    def __init__(self, c1: int, c2: int, kernel: int, hidden1: int, hidden2: int,
+                 flat: int, num_classes: int, in_channels: int = 3):
+        super().__init__()
+        self.conv1 = nn.Conv2d(in_channels, c1, kernel)
+        self.conv2 = nn.Conv2d(c1, c2, kernel)
+        self.pool = nn.MaxPool2d(2, 2)
+        self.fc1 = nn.Linear(flat, hidden1)
+        self.fc2 = nn.Linear(hidden1, hidden2)
+        self.fc3 = nn.Linear(hidden2, num_classes)
+
+    def forward(self, x):
+        x = self.pool(torch.relu(self.conv1(x)))
+        x = self.pool(torch.relu(self.conv2(x)))
+        x = torch.flatten(x, 1)
+        x = torch.relu(self.fc1(x))
+        x = torch.relu(self.fc2(x))
+        return self.fc3(x)
+
+    @staticmethod
+    def matches(sd: dict) -> bool:
+        need = {"conv1.weight", "conv2.weight", "fc1.weight", "fc2.weight", "fc3.weight"}
+        return need <= sd.keys() and "bn1.weight" not in sd
+
+    @classmethod
+    def from_state_dict(cls, sd: dict) -> "SimpleCNN":
+        c1, cin, k, _ = sd["conv1.weight"].shape
+        c2 = sd["conv2.weight"].shape[0]
+        h1, flat = sd["fc1.weight"].shape
+        return cls(c1, c2, k, h1, sd["fc2.weight"].shape[0], flat,
+                   sd["fc3.weight"].shape[0], cin)
+
+    def expected_input_size(self) -> int:
+        """Work back from fc1's width to the image size it was trained on."""
+        side = round((self.fc1.in_features / self.conv2.out_channels) ** 0.5)
+        k = self.conv1.kernel_size[0]
+        return ((side * 2) + k - 1) * 2 + k - 1
+
+
 def build_from_state_dict(sd: dict, arch: str | None = None) -> nn.Module:
     sd = _strip_prefix(_unwrap_state_dict(sd))
+    if arch == "simple_cnn" or (arch is None and SimpleCNN.matches(sd)):
+        model = SimpleCNN.from_state_dict(sd)
+        model.load_state_dict(sd, strict=True)
+        return model
     arch = arch or infer_resnet_arch(sd)
     model = getattr(models, arch)(weights=None)
     model.fc, _ = _build_head(sd, model.fc.in_features)
@@ -125,9 +171,13 @@ def build_from_state_dict(sd: dict, arch: str | None = None) -> nn.Module:
 
 
 def load_model(spec: ModelSpec, device: str = "cpu") -> nn.Module:
-    # weights_only=False is needed if Richard saved the full model object.
-    # Only load checkpoints from teammates you trust: this runs pickle.
-    obj = torch.load(spec.path, map_location=device, weights_only=False)
+    # Richard's checkpoints are plain state_dicts, so load them safely first.
+    # Only fall back to full unpickling (for a saved model object) if needed,
+    # and only for checkpoints from teammates you trust.
+    try:
+        obj = torch.load(spec.path, map_location=device, weights_only=True)
+    except Exception:
+        obj = torch.load(spec.path, map_location=device, weights_only=False)
     if isinstance(obj, nn.Module):
         model = obj
     elif isinstance(obj, dict):
@@ -150,6 +200,9 @@ class Classifier:
         self.spec = spec
         self.device = device
         self.model = load_model(spec, device)
+        if isinstance(self.model, SimpleCNN):
+            # This net only accepts the image size it was trained on.
+            spec.input_size = self.model.expected_input_size()
         self.transform = make_transform(spec)
         n_out = self._num_outputs()
         if n_out != len(spec.classes):

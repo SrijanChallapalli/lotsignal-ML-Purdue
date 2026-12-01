@@ -15,13 +15,15 @@ python app.py --share    # temporary public link for demos
 Command line:
 
 ```bash
-python predict.py some_image.tif --model "ResNet from scratch"
+python predict.py some_image.tif --model "Small CNN from scratch"
 ```
 
 ## How it works
 
 - `landuse/model.py` loads a checkpoint however it was saved: a full model, a bare `state_dict`, a dict wrapping one (`model_state_dict`, `state_dict`, …), or DataParallel weights (`module.` prefix).
-- For state_dicts, it reads the ResNet depth (18/34/50/101/152) and the classifier head straight from the weights, so no architecture code is needed for torchvision ResNets.
+- For state_dicts, it reads the architecture straight from the weights:
+  - **Finetuned model:** ResNet50 with a Dropout + Linear(2048→21) head. Any torchvision ResNet depth (18/34/50/101/152) is detected.
+  - **From-scratch model:** a small CNN (conv 3→6→16, 5×5 kernels, max-pool, then 3 linear layers). Its image size (224px) is worked out from the first linear layer.
 - It checks that the model's number of outputs matches the class list and fails loudly if they don't.
 - `models.json` lists the models shown in the app's dropdown. Per model you can override `arch`, `classes`, `input_size`, `mean` and `std`.
 

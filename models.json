@@ -1,11 +1,11 @@
 {
   "models": [
     {
-      "name": "Finetuned ResNet (best accuracy)",
+      "name": "Finetuned ResNet50 (best accuracy)",
       "path": "weights/OverviewDetection.pth"
     },
     {
-      "name": "ResNet from scratch",
+      "name": "Small CNN from scratch",
       "path": "weights/OverviewDetectionFromScratch.pth"
     }
   ]

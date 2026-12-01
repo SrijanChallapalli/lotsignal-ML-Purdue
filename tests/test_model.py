@@ -74,3 +74,19 @@ def test_load_specs_resolves_relative_paths(tmp_path):
     [spec] = load_specs(tmp_path / "models.json")
     assert spec.path == str(tmp_path / "weights" / "a.pth")
     assert spec.arch == "resnet50" and spec.classes == UC_MERCED_CLASSES
+
+
+def test_simple_cnn_from_scratch_layout(tmp_path):
+    from landuse.model import SimpleCNN
+    torch.manual_seed(0)
+    # Same shapes as Richard's from-scratch checkpoint: 224px input -> 16*53*53 = 44944
+    original = SimpleCNN(6, 16, 5, 120, 84, 16 * 53 * 53, N).eval()
+    torch.save(original.state_dict(), tmp_path / "s.pth")
+    clf = Classifier(ModelSpec(name="s", path=str(tmp_path / "s.pth"), input_size=128))
+    assert clf.spec.input_size == 224
+    image = Image.new("RGB", (256, 256), (40, 80, 160))
+    preds = clf.predict(image)
+    with torch.no_grad():
+        expected = torch.softmax(original(clf.transform(image).unsqueeze(0)), 1)[0]
+    top = expected.argmax().item()
+    assert preds[UC_MERCED_CLASSES[top]] == pytest.approx(expected[top].item(), rel=1e-4)
