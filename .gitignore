@@ -9,3 +9,4 @@ flagged/
 # model weights live on Google Drive, not in git
 weights/*.pth
 weights/*.pt
+eval_results.json

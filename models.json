@@ -2,11 +2,15 @@
   "models": [
     {
       "name": "Finetuned ResNet50 (best accuracy)",
-      "path": "weights/OverviewDetection.pth"
+      "path": "weights/OverviewDetection.pth",
+      "mean": [0.5, 0.5, 0.5],
+      "std": [0.5, 0.5, 0.5]
     },
     {
       "name": "Small CNN from scratch",
-      "path": "weights/OverviewDetectionFromScratch.pth"
+      "path": "weights/OverviewDetectionFromScratch.pth",
+      "mean": [0.5, 0.5, 0.5],
+      "std": [0.5, 0.5, 0.5]
     }
   ]
 }

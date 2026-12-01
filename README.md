@@ -27,15 +27,20 @@ python predict.py some_image.tif --model "Small CNN from scratch"
 - It checks that the model's number of outputs matches the class list and fails loudly if they don't.
 - `models.json` lists the models shown in the app's dropdown. Per model you can override `arch`, `classes`, `input_size`, `mean` and `std`.
 
-## Assumptions to double-check against training
+## Accuracy
 
-| Setting | Default | Change in |
+Measured on all 2,100 UC Merced images (`python scripts/evaluate.py path/to/UCMerced_LandUse/Images`):
+
+| Model | Accuracy | Weakest classes |
 |---|---|---|
-| Class order | alphabetical (torchvision `ImageFolder` order) | `classes` in `models.json` |
-| Input size | 224×224 | `input_size` |
-| Normalization | ImageNet mean/std | `mean`, `std` |
+| Finetuned ResNet50 | 99.2% | golfcourse 91% (confused with baseballdiamond), denseresidential 95% |
+| Small CNN from scratch | 64.2% | agricultural 21%, storagetanks 21%, freeway 45% |
 
-If the predictions look shuffled (e.g. beaches predicted as "harbor"), class order is the first thing to check.
+These numbers include the images the models were trained on, so real-world accuracy will be lower. A held-out split from training would give a fair number.
+
+## Preprocessing
+
+Both models were trained with alphabetical class order (torchvision `ImageFolder`), 224×224 input and mean/std 0.5 normalization. This is set in `models.json`. With ImageNet normalization the ResNet50 drops to 74.8%, so keep these settings matched to training.
 
 ## Tests
 
